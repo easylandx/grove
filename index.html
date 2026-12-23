@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Grove</title>
+<meta name="claude:search" content="Grove is a focus timer where a tree grows while you stay on the page and withers if you leave. Finished sessions earn coins for new tree kinds and fill a grove you can view by day, month or year. A Pomodoro-style productivity game.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#dfeae6;--card:#f6faf8;--ink:#14332d;--mute:#4f6b64;--line:#b9cec7;--go:#1f6b52;--on:#fff;--sun:#f2c14e;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f2421;--card:#17332e;--ink:#e4f1ec;--mute:#9bbab1;--line:#2d5149;--go:#7fd1ae;--on:#0f2421}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f2421;--card:#17332e;--ink:#e4f1ec;--mute:#9bbab1;--line:#2d5149;--go:#7fd1ae;--on:#0f2421}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Bricolage Grotesque",system-ui,sans-serif}
+main{max-width:460px;margin:auto;padding:32px 24px 48px;text-align:center}
+header{display:flex;justify-content:space-between;align-items:center}h1{font-size:1.4rem;margin:0}h2{font-size:1.15rem;margin:40px 0 12px}
+#stage{width:100%;max-width:280px;margin:16px auto;display:block}
+#time{font-size:4.5rem;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+p{color:var(--mute);margin:8px 0 16px}input[type=range]{width:100%;accent-color:var(--go)}
+button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+button[aria-pressed=true]{border:2px solid var(--go);font-weight:700}button:disabled{opacity:.45;cursor:default}
+#main{width:100%;background:var(--go);color:var(--on);border:0;font-size:1.2rem;font-weight:700;padding:15px;margin-top:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+#grove{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;background:var(--card);border-radius:18px;padding:12px;margin-top:12px}
+#grove svg{width:100%}#grove p{grid-column:1/-1}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Grove</h1><strong id="coins"></strong></header>
+<svg id="stage" viewBox="0 0 100 100" role="img" aria-label="Your tree"></svg>
+<div id="time"></div>
+<p id="msg" aria-live="polite">Pick a length, then plant. Stay on this screen while it grows.</p>
+<div class="row" id="quick"></div>
+<input id="len" type="range" min="1" max="120" step="1" value="25" aria-label="Session length in minutes">
+<button id="main">Plant seed</button>
+<h2>Trees</h2><div class="row" id="shop"></div>
+<h2>Sound</h2><div class="row" id="sounds"></div>
+<h2>Your grove</h2><div class="row" id="tabs"></div><p id="total"></p><div id="grove"></div>
+</main>
+<script>
+const $=id=>document.getElementById(id),GRACE=10000,KEY='stillgrove';
+const KINDS={oak:['Oak',0,'#3f8f5f'],pine:['Pine',50,'#1f6b63'],cherry:['Cherry',120,'#e58aa8'],maple:['Maple',220,'#d9662f'],willow:['Willow',350,'#9bb53c']};
+let S={coins:0,owned:['oak'],kind:'oak',log:[],run:null},view='Day',pick=25;
+const grace=m=>Math.min(GRACE,m*15000);
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+function tree(k,g,dead){
+ const c=dead?'#8a7560':KINDS[k][2],s=.25+.75*g;
+ let t=`<ellipse cx="50" cy="90" rx="34" ry="6" fill="#8a6a4a"/>`;
+ if(g<.08&&!dead)return t+`<ellipse cx="50" cy="87" rx="5" ry="3.5" fill="#f2c14e"/>`;
+ let top;
+ if(dead)top=`<path d="M50 65L32 45M50 55L69 35M50 48L42 25" stroke="${c}" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+ else if(k=='pine')top=`<path d="M50 10L70 42H60L77 66H23L40 42H30Z" fill="${c}"/>`;
+ else if(k=='willow')top=`<path d="M17 74Q10 12 50 16Q90 12 83 74Q74 40 68 66Q62 36 56 58Q50 36 44 58Q38 36 32 66Q26 40 17 74Z" fill="${c}"/>`;
+ else if(k=='maple')top=`<path d="M50 8L60 27L80 24L72 41L86 53L63 57L50 68L37 57L14 53L28 41L20 24L40 27Z" fill="${c}"/>`;
+ else top=`<g fill="${c}"><circle cx="50" cy="32" r="22"/><circle cx="33" cy="48" r="17"/><circle cx="67" cy="48" r="17"/></g>`;
+ return t+`<g transform="translate(50 90) scale(${s}) translate(-50 -90)"><path d="M46 90L48 45H52L54 90Z" fill="#6f4e37"/>${top}</g>`;
+}
+const fmt=ms=>{const s=Math.ceil(ms/1000);return String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+
+function finish(ok){
+ const r=S.run;if(!r)return;S.run=null;
+ const earn=ok?Math.floor(r.min):0;S.coins+=earn;
+ S.log.push({at:Date.now(),k:r.kind,ok,min:r.min});save();sound('Off');lock&&lock.release().catch(()=>{});lock=null;
+ $('msg').textContent=ok?`Your ${KINDS[r.kind][0].toLowerCase()} is grown. ${earn?`You earned ${earn} coin${earn>1?'s':''}.`:'Sessions under 1 minute earn no coins.'}`:'Your tree withered. Plant another when you’re ready.';
+ draw();$('stage').innerHTML=tree(r.kind,1,!ok);
+}
+// Away longer than the grace period, before the timer ended, kills the tree.
+function check(){
+ const r=S.run;if(!r)return;
+ if(r.left&&Date.now()-r.left>grace(r.min)&&r.left+grace(r.min)<r.end)return finish(false);
+ if(document.hidden)return;
+ if(r.left){delete r.left;save()}
+ if(Date.now()>=r.end)finish(true);else tick();
+}
+function tick(){
+ const r=S.run;if(!r)return;
+ const left=r.end-Date.now();$('time').textContent=fmt(Math.max(0,left));
+ $('stage').innerHTML=tree(r.kind,1-left/(r.min*60000));
+}
+const away=()=>{if(S.run&&!S.run.left){S.run.left=Date.now();save()}};
+document.addEventListener('visibilitychange',()=>document.hidden?away():check());
+addEventListener('pagehide',away);
+setInterval(()=>{if(!document.hidden)check()},500);
+
+let lock=null,ac=null,src=null,snd='Off';
+function sound(name){
+ snd=name;if(src){src.stop();src=null}
+ if(name!='Off'){
+  ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();
+  const b=ac.createBuffer(1,ac.sampleRate*4,ac.sampleRate),d=b.getChannelData(0);let v=0;
+  for(let i=0;i<d.length;i++){const w=Math.random()*2-1;v=(v+.02*w)/1.02;d[i]=name=='Rain'?w*.12:v*(name=='Stream'?2.5:1.5*(1+Math.sin(i/d.length*6.283)))}
+  src=ac.createBufferSource();src.buffer=b;src.loop=true;src.connect(ac.destination);src.start();
+ }
+ chips('sounds',['Off','Rain','Stream','Wind'],snd,sound);
+}
+function chips(id,list,on,fn){
+ $(id).replaceChildren(...list.map(n=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',n==on);b.onclick=()=>fn(n);return b}));
+}
+function draw(){
+ const run=S.run;
+ $('coins').textContent=S.coins+' coins';
+ $('main').textContent=run?'Give up this tree':'Plant seed';
+ $('len').disabled=!!run;
+ $('quick').replaceChildren(...[10,20,60,180,300].map(t=>{const b=document.createElement('button');b.textContent=t<60?t+' sec':t/60+' min';b.setAttribute('aria-pressed',pick==t/60);b.disabled=!!run;b.onclick=()=>{pick=t/60;$('len').value=pick;draw()};return b}));
+ if(!run){$('time').textContent=fmt(pick*60000);$('stage').innerHTML=tree(S.kind,1)}
+ $('shop').replaceChildren(...Object.entries(KINDS).map(([k,[n,p]])=>{
+  const own=S.owned.includes(k),b=document.createElement('button');
+  b.textContent=own?n:`${n}, ${p} coins`;b.setAttribute('aria-pressed',S.kind==k);
+  b.disabled=!!run||(!own&&S.coins<p);
+  b.onclick=()=>{if(!own){S.coins-=p;S.owned.push(k)}S.kind=k;save();draw()};return b}));
+ chips('tabs',['Day','Month','Year'],view,v=>{view=v;draw()});
+ const now=new Date(),list=S.log.filter(e=>{const d=new Date(e.at);return d.getFullYear()==now.getFullYear()&&(view=='Year'||d.getMonth()==now.getMonth())&&(view!='Day'||d.getDate()==now.getDate())});
+ const mins=list.reduce((a,e)=>a+(e.ok?e.min:0),0);
+ $('total').textContent=`${Math.floor(mins+1e-6)} focused minutes, ${list.filter(e=>e.ok).length} trees grown, ${list.filter(e=>!e.ok).length} withered`;
+ $('grove').innerHTML=list.map(e=>`<svg viewBox="0 0 100 100">${tree(e.k,1,!e.ok)}</svg>`).join('')||'<p>No trees yet. Finish a session to plant your first.</p>';
+}
+$('len').oninput=()=>{pick=+$('len').value;draw()};
+$('main').onclick=async()=>{
+ if(S.run){if($('main').dataset.sure){delete $('main').dataset.sure;finish(false)}else{$('main').dataset.sure=1;$('main').textContent='Tap again to give up'}return}
+ delete $('main').dataset.sure;
+ const min=pick;S.run={min,kind:S.kind,end:Date.now()+min*60000};save();
+ $('msg').textContent=`Growing. Leaving for more than ${grace(min)/1000} seconds withers it.`;draw();tick();
+ try{lock=await navigator.wakeLock.request('screen')}catch(e){}
+};
+sound('Off');draw();
+if(S.run){pick=S.run.min;$('len').value=pick;$('msg').textContent='Your session is still running.';check();draw();tick()}
+</script>
+</body>
+</html>
