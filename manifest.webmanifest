@@ -1,0 +1,30 @@
+{
+  "id": "/grove/",
+  "name": "Grove",
+  "short_name": "Grove",
+  "description": "Plant a seed, stay focused and watch your tree grow. A focus timer with ten kinds of tree, in English and Spanish.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#8fd0e8",
+  "theme_color": "#8fd0e8",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
