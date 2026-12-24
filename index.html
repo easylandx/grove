@@ -32,6 +32,7 @@
 main{max-width:460px;margin:auto;padding:32px 24px 48px;text-align:center}
 header{display:flex;justify-content:space-between;align-items:center}h1{font-size:1.4rem;margin:0;display:flex;align-items:center;gap:10px}#logo{width:44px;height:44px;border:2px solid #f0c040;border-radius:12px}h2{font-size:1.15rem;margin:40px 0 12px}
 #tools{display:flex;align-items:center;gap:8px}#lang{display:flex;gap:6px}#lang button{display:flex;align-items:center;gap:6px;padding:6px 9px;font-size:.9rem}#lang svg{width:22px;height:15px;border-radius:2px;display:block}
+#how{background:var(--card);border-radius:18px;padding:4px 18px;margin-top:28px;text-align:left}#how h2{margin:14px 0 4px}#how p{margin:0 0 14px}
 #stage{width:100%;max-width:280px;margin:16px auto;display:block;background:var(--card);border:3px solid var(--line);border-radius:50%}
 #time{font-size:4.5rem;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
 p{color:var(--mute);margin:8px 0 16px}input[type=range]{width:100%;accent-color:var(--pick)}
@@ -56,6 +57,7 @@ button[aria-pressed=true]{border:2px solid var(--pick);background:var(--soft);fo
 <h2 data-t="trees">Trees</h2><div class="row" id="shop"></div>
 <h2 data-t="sound">Sound</h2><div class="row" id="sounds"></div>
 <h2 data-t="grove">Your grove</h2><div class="row" id="tabs"></div><p id="total"></p><div id="grove"></div>
+<div id="how"><h2 data-t="goalT">Stay focused</h2><p data-t="goal">Put your phone to use for one thing: not using it. Each session you finish grows a tree, helping you concentrate, get more done and see your progress.</p><h2 data-t="witherT">Why a tree withers</h2><p data-t="wither">If you leave this screen or lock your phone for more than 10 seconds (less in very short sessions), or give up, your tree withers. It stays in your grove as a reminder.</p></div>
 </main>
 <script>
 const $=id=>document.getElementById(id),GRACE=10000,KEY='stillgrove';
@@ -67,12 +69,12 @@ try{Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
 const swap=k=>k=='willow'?'palm':k;
 S.kind=swap(S.kind);S.log.forEach(e=>e.k=swap(e.k));if(S.run)S.run.kind=swap(S.run.kind);
 const TEXT={
- en:{title:'Grove',trees:'Trees',sound:'Sound',grove:'Your grove',stage:'Your tree',len:'Session length in minutes',lang:'Language',sec:'sec',
+ en:{goalT:'Stay focused',goal:'Put your phone to use for one thing: not using it. Each session you finish grows a tree, helping you concentrate, get more done and see your progress.',witherT:'Why a tree withers',wither:'If you leave this screen or lock your phone for more than 10 seconds (less in very short sessions), or give up, your tree withers. It stays in your grove as a reminder.',title:'Grove',trees:'Trees',sound:'Sound',grove:'Your grove',stage:'Your tree',len:'Session length in minutes',lang:'Language',sec:'sec',
   start:'Pick a length, then plant. Stay on this screen while it grows.',running:'Your session is still running.',withered:'Your tree withered. Plant another when you’re ready.',
   grown:k=>`Your ${name(k).toLowerCase()} is grown.`,growing:n=>`Growing. Leaving for more than ${n} seconds withers it.`,
   plant:'Plant seed',give:'Give up this tree',sure:'Tap again to give up',empty:'No trees yet. Finish a session to plant your first.',
   total:(m,g,w)=>`${m} focused minutes, ${g} trees grown, ${w} withered`},
- es:{title:'Grove',trees:'Árboles',sound:'Sonido',grove:'Tu arboleda',stage:'Tu árbol',len:'Duración de la sesión en minutos',lang:'Idioma',sec:'seg',
+ es:{goalT:'Mantén la concentración',goal:'Usa el móvil para una sola cosa: no usarlo. Cada sesión que terminas hace crecer un árbol y te ayuda a concentrarte, avanzar más y ver tu progreso.',witherT:'Por qué se marchita un árbol',wither:'Si sales de esta pantalla o bloqueas el móvil más de 10 segundos (menos en sesiones muy cortas), o si abandonas, tu árbol se marchita. Se queda en tu arboleda como recordatorio.',title:'Grove',trees:'Árboles',sound:'Sonido',grove:'Tu arboleda',stage:'Tu árbol',len:'Duración de la sesión en minutos',lang:'Idioma',sec:'seg',
   start:'Elige la duración y planta. Quédate en esta pantalla mientras crece.',running:'Tu sesión sigue en marcha.',withered:'Tu árbol se ha marchitado. Planta otro cuando quieras.',
   grown:k=>`Tu ${name(k).toLowerCase()} ha crecido.`,growing:n=>`Creciendo. Si sales más de ${n} segundos, se marchitará.`,
   plant:'Plantar semilla',give:'Abandonar este árbol',sure:'Toca otra vez para abandonar',empty:'Todavía no hay árboles. Termina una sesión para plantar el primero.',
